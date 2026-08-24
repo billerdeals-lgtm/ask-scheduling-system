@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config-schema.json",
+  "skills": {
+    "brainstorming": {
+      "path": ".opencode/skills/brainstorming/SKILL.md",
+      "description": "创意头脑风暴技能，用于产品设计和规划阶段的创意发散和收敛",
+      "triggers": ["brainstorm", "头脑风暴", "创意", "brainstorming"],
+      "autoLoad": true
+    }
+  }
+}

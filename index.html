@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>美工排期挂号系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- 登录页面 -->
+    <div id="login-page" class="min-h-screen flex items-center justify-center">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-96">
+            <h1 class="text-2xl font-bold text-center mb-6 text-gray-800">
+                <i class="fas fa-palette text-blue-500 mr-2"></i>美工排期挂号系统
+            </h1>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">选择角色</label>
+                    <select id="role-select" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">请选择登录角色</option>
+                        <option value="admin">管理员</option>
+                        <option value="artist">美工</option>
+                        <option value="business">业务人员</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">选择用户</label>
+                    <select id="user-select" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" disabled>
+                        <option value="">请先选择角色</option>
+                    </select>
+                </div>
+                <button id="login-btn" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>
+                    <i class="fas fa-sign-in-alt mr-2"></i>登录
+                </button>
+            </div>
+            <p class="text-xs text-gray-500 mt-4 text-center">演示系统：数据存储在浏览器本地</p>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div id="app" class="hidden">
+        <!-- 顶部导航 -->
+        <nav class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-palette text-blue-500 text-xl"></i>
+                    <span class="font-bold text-gray-800">美工排期挂号系统</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div id="notification-bell" class="relative cursor-pointer hover:bg-gray-100 p-2 rounded-full">
+                        <i class="fas fa-bell text-gray-600"></i>
+                        <span id="notification-count" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center hidden">0</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span id="current-user-name" class="text-sm font-medium text-gray-700"></span>
+                        <span id="current-user-role" class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full"></span>
+                    </div>
+                    <button id="logout-btn" class="text-gray-500 hover:text-red-500 transition">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 主内容区 -->
+        <div class="max-w-7xl mx-auto p-4">
+            <!-- 管理员视图 -->
+            <div id="admin-view" class="hidden">
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+                    <div class="bg-white p-4 rounded-lg shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">总任务数</p>
+                                <p id="stat-total" class="text-2xl font-bold text-gray-800">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-tasks text-blue-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">进行中</p>
+                                <p id="stat-progress" class="text-2xl font-bold text-yellow-600">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-spinner text-yellow-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">已暂停</p>
+                                <p id="stat-paused" class="text-2xl font-bold text-orange-600">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-pause-circle text-orange-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">已完成</p>
+                                <p id="stat-completed" class="text-2xl font-bold text-green-600">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-check-circle text-green-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-lg shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500">待接单</p>
+                                <p id="stat-pending" class="text-2xl font-bold text-purple-600">0</p>
+                            </div>
+                            <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-inbox text-purple-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 美工列表 -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-lg shadow-sm p-4">
+                            <h2 class="font-bold text-gray-800 mb-4 flex items-center">
+                                <i class="fas fa-users text-blue-500 mr-2"></i>美工列表
+                            </h2>
+                            <div id="admin-artist-list" class="space-y-3">
+                                <!-- 动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 排期日历 -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-lg shadow-sm p-4">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="font-bold text-gray-800 flex items-center">
+                                    <i class="fas fa-calendar text-blue-500 mr-2"></i>
+                                    <span id="calendar-title">排期日历</span>
+                                </h2>
+                                <div class="flex items-center space-x-2">
+                                    <button id="prev-week" class="p-2 hover:bg-gray-100 rounded">
+                                        <i class="fas fa-chevron-left text-gray-600"></i>
+                                    </button>
+                                    <span id="week-range" class="text-sm text-gray-600"></span>
+                                    <button id="next-week" class="p-2 hover:bg-gray-100 rounded">
+                                        <i class="fas fa-chevron-right text-gray-600"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="calendar-grid" class="grid grid-cols-5 gap-2">
+                                <!-- 动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 美工视图 -->
+            <div id="artist-view" class="hidden">
+                <!-- 任务概览统计 -->
+                <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 mb-4">
+                    <div class="bg-white p-3 rounded-lg shadow-sm text-center">
+                        <p class="text-xs text-gray-500">待接单</p>
+                        <p id="artist-stat-pending" class="text-lg font-bold text-purple-600">0</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg shadow-sm text-center">
+                        <p class="text-xs text-gray-500">已排期</p>
+                        <p id="artist-stat-scheduled" class="text-lg font-bold text-blue-600">0</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg shadow-sm text-center">
+                        <p class="text-xs text-gray-500">进行中</p>
+                        <p id="artist-stat-progress" class="text-lg font-bold text-yellow-600">0</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg shadow-sm text-center">
+                        <p class="text-xs text-gray-500">已暂停</p>
+                        <p id="artist-stat-paused" class="text-lg font-bold text-orange-600">0</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg shadow-sm text-center">
+                        <p class="text-xs text-gray-500">验收中</p>
+                        <p id="artist-stat-review" class="text-lg font-bold text-cyan-600">0</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg shadow-sm text-center">
+                        <p class="text-xs text-gray-500">已完成</p>
+                        <p id="artist-stat-completed" class="text-lg font-bold text-green-600">0</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 我的任务 -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-lg shadow-sm p-4">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="font-bold text-gray-800 flex items-center">
+                                    <i class="fas fa-clipboard-list text-blue-500 mr-2"></i>我的任务
+                                </h2>
+                                <div class="flex items-center space-x-2">
+                                    <select id="artist-task-filter" class="border border-gray-300 rounded px-3 py-1 text-sm">
+                                        <option value="all">全部</option>
+                                        <option value="pending">待接单</option>
+                                        <option value="scheduled">已排期</option>
+                                        <option value="in_progress">进行中</option>
+                                        <option value="revision">修改中</option>
+                                        <option value="review">验收中</option>
+                                        <option value="completed">已完成</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="artist-task-list" class="space-y-3">
+                                <!-- 动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 我的排期 -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-lg shadow-sm p-4">
+                            <h2 class="font-bold text-gray-800 mb-4 flex items-center">
+                                <i class="fas fa-calendar-check text-blue-500 mr-2"></i>我的排期
+                            </h2>
+                            <div id="artist-schedule" class="space-y-2">
+                                <!-- 动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 业务视图 -->
+            <div id="business-view" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 选择美工 -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-lg shadow-sm p-4">
+                            <h2 class="font-bold text-gray-800 mb-4 flex items-center">
+                                <i class="fas fa-user-check text-blue-500 mr-2"></i>选择美工
+                            </h2>
+                            <div id="business-artist-list" class="space-y-3">
+                                <!-- 动态生成 -->
+                            </div>
+                            <button id="create-task-btn" class="w-full mt-4 bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition">
+                                <i class="fas fa-plus mr-2"></i>新建任务挂号
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 我的任务 -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-lg shadow-sm p-4">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="font-bold text-gray-800 flex items-center">
+                                    <i class="fas fa-file-alt text-blue-500 mr-2"></i>我的任务
+                                </h2>
+                                <div class="flex items-center space-x-2">
+                                    <select id="business-task-filter" class="border border-gray-300 rounded px-3 py-1 text-sm">
+                                        <option value="all">全部</option>
+                                        <option value="pending">待接单</option>
+                                        <option value="in_progress">进行中</option>
+                                        <option value="completed">已完成</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="business-task-list" class="space-y-3">
+                                <!-- 动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建任务模态框 -->
+    <div id="create-task-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">新建任务挂号</h3>
+                    <button id="close-modal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="create-task-form" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">任务名称 *</label>
+                            <input type="text" name="title" required class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">优先级 *</label>
+                            <select name="priority" required class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="P0">P0 - 紧急</option>
+                                <option value="P1">P1 - 高</option>
+                                <option value="P2" selected>P2 - 中</option>
+                                <option value="P3">P3 - 低</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">任务描述 *</label>
+                        <textarea name="description" rows="3" required class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="请详细描述设计需求..."></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">设计类型</label>
+                            <input type="text" name="type" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="如：Logo、海报、名片等">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">截止日期 *</label>
+                            <input type="date" name="deadline" required class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">预估工时（小时）</label>
+                            <input type="number" name="estimated_hours" min="0" step="0.5" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">指派美工</label>
+                            <select name="artist_id" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">不指定（待接单）</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">参考附件</label>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-blue-500 transition cursor-pointer" id="upload-area">
+                            <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                            <p class="text-sm text-gray-500">点击或拖拽上传参考图片</p>
+                            <input type="file" name="attachments" multiple accept="image/*" class="hidden" id="file-input">
+                        </div>
+                        <div id="file-list" class="mt-2 space-y-1"></div>
+                    </div>
+                    <div class="flex justify-end space-x-3 pt-4">
+                        <button type="button" id="cancel-task" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">取消</button>
+                        <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">提交任务</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 任务详情模态框 -->
+    <div id="task-detail-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-gray-800" id="detail-title">任务详情</h3>
+                    <button id="close-detail-modal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div id="task-detail-content" class="space-y-4">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 消息通知模态框 -->
+    <div id="notification-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">消息通知</h3>
+                    <button id="close-notification-modal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div id="notification-list" class="space-y-3 max-h-96 overflow-y-auto">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 暂停任务模态框 -->
+    <div id="pause-task-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">暂停任务</h3>
+                    <button onclick="App.hidePauseTaskModal()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">暂停原因 *</label>
+                        <textarea id="pause-reason" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="请输入暂停原因..."></textarea>
+                    </div>
+                    <div class="flex justify-end space-x-3">
+                        <button onclick="App.hidePauseTaskModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">取消</button>
+                        <button onclick="App.confirmPauseTask()" class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition">确认暂停</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 转移任务模态框 -->
+    <div id="transfer-task-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">转移任务</h3>
+                    <button onclick="App.hideTransferTaskModal()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">选择美工 *</label>
+                        <select id="transfer-artist" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">请选择美工</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">转移原因</label>
+                        <textarea id="transfer-reason" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="请输入转移原因（可选）..."></textarea>
+                    </div>
+                    <div class="flex justify-end space-x-3">
+                        <button onclick="App.hideTransferTaskModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">取消</button>
+                        <button onclick="App.confirmTransferTask()" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">确认转移</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 调整排期模态框 -->
+    <div id="reschedule-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-gray-800">调整排期</h3>
+                    <button onclick="App.hideRescheduleModal()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">当前排期</label>
+                        <div id="current-schedule" class="space-y-2 max-h-40 overflow-y-auto">
+                            <!-- 动态生成 -->
+                        </div>
+                    </div>
+                    <div class="border-t pt-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">添加新排期</label>
+                        <div class="flex space-x-2">
+                            <input type="date" id="new-schedule-date" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <input type="number" id="new-schedule-hours" min="1" max="8" value="4" class="w-20 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <button onclick="App.addScheduleItem()" class="px-3 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3">
+                        <button onclick="App.hideRescheduleModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">取消</button>
+                        <button onclick="App.confirmReschedule()" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">确认保存</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
