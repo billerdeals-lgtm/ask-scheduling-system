@@ -253,7 +253,9 @@ const DataStore = {
 
     // 初始化数据
     init() {
-        if (!localStorage.getItem('taskSystem_initialized')) {
+        // 检查是否有用户数据，如果没有则加载默认数据
+        const users = localStorage.getItem('taskSystem_users');
+        if (!users || JSON.parse(users).artist.length === 0) {
             localStorage.setItem('taskSystem_users', JSON.stringify(this.defaultUsers));
             localStorage.setItem('taskSystem_tasks', JSON.stringify(this.defaultTasks));
             localStorage.setItem('taskSystem_notifications', JSON.stringify(this.defaultNotifications));
