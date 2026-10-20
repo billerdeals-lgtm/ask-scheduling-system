@@ -1,0 +1,21 @@
+name = "meigong"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+# 优选IP 实验入口（配合灰云 A 记录指向干净 Cloudflare IP）
+routes = [
+  { pattern = "upwork.de5.net", custom_domain = true }
+]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "meigong"
+database_id = "e9cd97b3-a61a-48c4-8104-dfad83df9375"
+
+[observability]
+enabled = true
