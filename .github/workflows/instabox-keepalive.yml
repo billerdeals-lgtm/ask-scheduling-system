@@ -1,0 +1,36 @@
+name: InstaBox keepalive
+
+on:
+  schedule:
+    # Every 10 minutes. InstaBox free instances pause after about 30 minutes idle.
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instabox-keepalive
+  cancel-in-progress: false
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake InstaBox
+        env:
+          INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY }}
+          INSTABOX_MACHINE: ${{ secrets.INSTABOX_MACHINE }}
+        run: |
+          set -euo pipefail
+          api="https://api.instabox.sh/v1/machines/${INSTABOX_MACHINE}"
+          code=$(curl -sS -o /tmp/instabox-wake.json -w '%{http_code}' \
+            --retry 3 --retry-delay 10 --retry-all-errors \
+            -X POST -H "X-API-Key: ${INSTABOX_API_KEY}" \
+            "${api}/wake")
+          echo "wake: HTTP $code"
+          if [ "$code" != "200" ]; then
+            cat /tmp/instabox-wake.json
+            exit 1
+          fi
