@@ -1,0 +1,97 @@
+name: InstaBox watchdog
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_minutes:
+        description: "How long to keep the machine awake"
+        type: choice
+        options:
+          - "60"
+          - "120"
+          - "180"
+          - "240"
+          - "300"
+        default: "120"
+      interval_minutes:
+        description: "Wake interval, must be under 30 minutes"
+        type: choice
+        options:
+          - "10"
+          - "15"
+          - "20"
+        default: "15"
+      pause_on_finish:
+        description: "Pause the machine immediately when the watchdog ends"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instabox-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Validate inputs
+        env:
+          DURATION: ${{ inputs.duration_minutes }}
+          INTERVAL: ${{ inputs.interval_minutes }}
+        run: |
+          set -euo pipefail
+          case "$DURATION" in 60|120|180|240|300) ;; *) echo "Invalid duration"; exit 1 ;; esac
+          case "$INTERVAL" in 10|15|20) ;; *) echo "Invalid interval"; exit 1 ;; esac
+          if [ "$INTERVAL" -ge 30 ]; then
+            echo "Interval must be under 30 minutes"
+            exit 1
+          fi
+
+      - name: Keep InstaBox awake
+        env:
+          INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY }}
+          INSTABOX_MACHINE: ${{ secrets.INSTABOX_MACHINE }}
+          DURATION_MINUTES: ${{ inputs.duration_minutes }}
+          INTERVAL_MINUTES: ${{ inputs.interval_minutes }}
+          PAUSE_ON_FINISH: ${{ inputs.pause_on_finish }}
+        run: |
+          set -euo pipefail
+          api="https://api.instabox.sh/v1/machines/${INSTABOX_MACHINE}"
+
+          wake() {
+            local code
+            code=$(curl -sS -o /tmp/instabox-wake.json -w '%{http_code}' \
+              --retry 3 --retry-delay 10 --retry-all-errors \
+              -X POST -H "X-API-Key: ${INSTABOX_API_KEY}" \
+              "${api}/wake")
+            if [ "$code" != "200" ]; then
+              echo "wake failed: HTTP $code"
+              cat /tmp/instabox-wake.json
+              return 1
+            fi
+            echo "wake ok: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+
+          wake
+
+          end=$(( $(date +%s) + DURATION_MINUTES * 60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            sleep $(( INTERVAL_MINUTES * 60 ))
+            [ "$(date +%s)" -ge "$end" ] && break
+            wake || echo "transient wake failure; will retry next interval"
+          done
+
+          if [ "$PAUSE_ON_FINISH" = "true" ]; then
+            idem="watchdog-$(date +%s)"
+            code=$(curl -sS -o /tmp/instabox-suspend.json -w '%{http_code}' \
+              --retry 3 --retry-delay 10 --retry-all-errors \
+              -X POST -H "X-API-Key: ${INSTABOX_API_KEY}" \
+              -H "Idempotency-Key: ${idem}" \
+              "${api}/suspend")
+            echo "suspend: HTTP $code"
+            [ "$code" = "202" ] || cat /tmp/instabox-suspend.json
+          fi
